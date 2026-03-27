@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreteFácil — Sistema de Fretes e Mudanças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'DM Sans',system-ui,sans-serif;
+  background:#F2EFE9;
+  min-height:100vh;
+  color:#1C1C1C;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ===== TOKENS ===== */
+:root{
+  --oj:#D4580A;
+  --oj-dark:#B04507;
+  --oj-light:#FFF3E8;
+  --oj-mid:#FDDBB4;
+  --gr:#15803D;
+  --gr-light:#F0FDF4;
+  --gr-mid:#BBF7D0;
+  --bl:#1D4ED8;
+  --bl-light:#EFF6FF;
+  --bl-mid:#BFDBFE;
+  --am:#B45309;
+  --card:#FFFFFF;
+  --border:rgba(0,0,0,0.08);
+  --border-md:rgba(0,0,0,0.14);
+  --text:#1C1C1C;
+  --sub:#6B7280;
+  --bg:#F2EFE9;
+  --radius:12px;
+  --radius-lg:16px;
+  --shadow:0 1px 4px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.04);
+}
+
+/* ===== LAYOUT ===== */
+.app{max-width:920px;margin:0 auto;padding:14px 14px 60px;}
+
+/* ===== TOPBAR ===== */
+.topbar{
+  display:flex;align-items:center;gap:10px;
+  padding:13px 18px;background:var(--card);
+  border-radius:var(--radius-lg);border:0.5px solid var(--border);
+  margin-bottom:16px;box-shadow:var(--shadow);
+  position:sticky;top:10px;z-index:100;
+}
+.logo{font-family:'Syne',sans-serif;font-size:21px;font-weight:700;color:var(--text);letter-spacing:-0.5px;}
+.logo span{color:var(--oj);}
+.logo-sub{font-size:11px;color:var(--sub);margin-top:1px;}
+.nav{display:flex;gap:6px;margin-left:auto;}
+.nav-btn{
+  padding:8px 18px;border-radius:10px;font-size:13px;font-weight:500;
+  border:0.5px solid var(--border);cursor:pointer;background:transparent;
+  color:var(--sub);transition:all .18s;font-family:'DM Sans',sans-serif;
+}
+.nav-btn:hover{background:#f5f5f0;color:var(--text);}
+.nav-btn.active{background:var(--oj);color:#fff;border-color:var(--oj);}
+
+/* ===== PANELS ===== */
+.panel{display:none;animation:fadeIn .2s ease;}
+.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+/* ===== METRICS ===== */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px;}
+.mcard{
+  background:var(--card);border:0.5px solid var(--border);
+  border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);
+  transition:transform .15s;
+}
+.mcard:hover{transform:translateY(-1px);}
+.mcard .mlabel{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;font-weight:500;}
+.mcard .mval{font-size:24px;font-weight:700;color:var(--text);font-family:'Syne',sans-serif;line-height:1;}
+.mcard .mval.oj{color:var(--oj);}
+.mcard .mval.gr{color:var(--gr);}
+.mcard .mval.bl{color:var(--bl);}
+.mcard .mval.am{color:var(--am);}
+.mcard .msub{font-size:11px;color:var(--sub);margin-top:5px;}
+
+/* ===== CARDS ===== */
+.card{
+  background:var(--card);border:0.5px solid var(--border);
+  border-radius:var(--radius-lg);padding:20px;margin-bottom:16px;
+  box-shadow:var(--shadow);
+}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.card-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;}
+.card-title .accent{width:10px;height:10px;border-radius:50%;background:var(--oj);display:inline-block;}
+.card-action{font-size:12px;color:var(--oj);cursor:pointer;background:none;border:none;font-family:inherit;font-weight:500;}
+
+/* ===== FORM ===== */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.01em;}
+.fg input,.fg select,.fg textarea{
+  border:0.5px solid var(--border-md);border-radius:9px;
+  padding:9px 12px;font-size:14px;background:#FAFAF8;color:var(--text);
+  outline:none;font-family:'DM Sans',sans-serif;transition:border .15s,background .15s;
+  -webkit-appearance:none;appearance:none;
+}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px;}
+.fg input:focus,.fg select:focus{border-color:var(--oj);background:#fff;box-shadow:0 0 0 3px rgba(212,88,10,0.08);}
+.fg.full{grid-column:1/-1;}
+
+/* RANGE */
+.range-container{display:flex;flex-direction:column;gap:8px;}
+.range-header{display:flex;justify-content:space-between;align-items:center;}
+.range-header label{font-size:12px;color:var(--sub);font-weight:500;}
+.range-val{font-size:15px;font-weight:700;color:var(--oj);}
+.range-track{position:relative;height:6px;background:#E5E3DC;border-radius:3px;margin:4px 0;}
+.fg input[type=range]{
+  width:100%;height:6px;-webkit-appearance:none;appearance:none;
+  background:transparent;cursor:pointer;border:none;padding:0;
+  position:relative;z-index:1;
+}
+.fg input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--oj);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);
+  cursor:pointer;transition:transform .15s;
+}
+.fg input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15);}
+.fg input[type=range]::-webkit-slider-runnable-track{
+  height:6px;border-radius:3px;background:linear-gradient(to right,var(--oj) var(--pct,40%),#E5E3DC var(--pct,40%));
+}
+
+/* ===== BUTTONS ===== */
+.btn{
+  padding:10px 20px;border-radius:10px;font-size:14px;font-weight:500;
+  cursor:pointer;border:none;transition:all .18s;font-family:'DM Sans',sans-serif;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-primary{background:var(--oj);color:#fff;}
+.btn-primary:hover{background:var(--oj-dark);transform:translateY(-1px);box-shadow:0 4px 12px rgba(212,88,10,.25);}
+.btn-primary:active{transform:translateY(0);}
+.btn-success{background:var(--gr);color:#fff;}
+.btn-success:hover{background:#116830;transform:translateY(-1px);}
+.btn-outline{background:transparent;border:0.5px solid var(--border-md);color:var(--text);}
+.btn-outline:hover{background:#f5f5f0;}
+.btn-danger{background:#DC2626;color:#fff;}
+.btn-danger:hover{background:#B91C1C;}
+.btn-block{width:100%;margin-top:14px;}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:8px;}
+
+/* ===== RESULTADO ===== */
+.result-box{
+  background:linear-gradient(135deg,#FFF8F2,#FFF3E8);
+  border:1px solid var(--oj-mid);border-radius:var(--radius);
+  padding:18px;margin-top:16px;
+}
+.result-box .rtag{
+  font-size:11px;font-weight:700;color:var(--oj);
+  text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px;
+}
+.r2cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.rstat{background:#fff;border-radius:10px;padding:12px;text-align:center;border:0.5px solid var(--border);}
+.rstat .rv{font-size:20px;font-weight:700;color:var(--text);font-family:'Syne',sans-serif;}
+.rstat .rl{font-size:11px;color:var(--sub);margin-top:3px;}
+.rrow{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);padding:5px 0;border-bottom:0.5px solid rgba(0,0,0,.04);}
+.rrow:last-of-type{border-bottom:none;}
+.rrow span:last-child{font-weight:500;color:var(--text);}
+.rrow.rlucro span:last-child{color:var(--gr);font-weight:600;}
+.rrow.rtotal{border-top:1px solid var(--oj-mid);margin-top:8px;padding-top:12px;}
+.rrow.rtotal span{font-size:17px;font-weight:700;}
+.rrow.rtotal span:last-child{color:var(--oj);}
+.result-actions{display:flex;gap:8px;margin-top:14px;}
+
+/* ===== BADGES ===== */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;display:inline-block;}
+.badge-wait{background:#FEF9C3;color:#713F12;}.badge-wait::before{background:#CA8A04;}
+.badge-go{background:var(--bl-light);color:var(--bl);}.badge-go::before{background:var(--bl);}
+.badge-done{background:var(--gr-light);color:var(--gr);}.badge-done::before{background:var(--gr);}
+.badge-new{background:var(--oj-light);color:var(--oj);}.badge-new::before{background:var(--oj);}
+.badge-cancel{background:#FEE2E2;color:#DC2626;}.badge-cancel::before{background:#DC2626;}
+
+/* ===== FRETE LIST ===== */
+.flist{display:flex;flex-direction:column;gap:8px;}
+.fitem{
+  background:var(--card);border:0.5px solid var(--border);
+  border-radius:var(--radius);padding:13px 15px;
+  display:flex;align-items:center;gap:12px;
+  cursor:pointer;transition:all .18s;
+}
+.fitem:hover{border-color:var(--oj);box-shadow:0 2px 12px rgba(212,88,10,.1);}
+.tipo-icon{
+  width:38px;height:38px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+}
+.ti-local{background:#FEF3C7;}.ti-res{background:var(--bl-light);}
+.ti-com{background:#F3E8FF;}.ti-inter{background:var(--gr-light);}
+.finfo{flex:1;min-width:0;}
+.frota{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fsub{font-size:12px;color:var(--sub);margin-top:3px;}
+.fval{font-size:15px;font-weight:700;color:var(--oj);white-space:nowrap;font-family:'Syne',sans-serif;}
+.fitem-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+
+/* ===== DRIVER HEADER ===== */
+.dheader{
+  display:flex;align-items:center;gap:14px;
+  background:var(--card);border:0.5px solid var(--border);
+  border-radius:var(--radius-lg);padding:16px 18px;
+  margin-bottom:16px;box-shadow:var(--shadow);
+}
+.avatar{
+  width:50px;height:50px;border-radius:50%;
+  background:var(--oj-light);border:2px solid var(--oj-mid);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:16px;color:var(--oj);flex-shrink:0;
+  font-family:'Syne',sans-serif;
+}
+.dname{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);}
+.dsub{font-size:12px;color:var(--sub);margin-top:3px;}
+.dright{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--gr);animation:pulse 2s infinite;}
+.dot-off{width:8px;height:8px;border-radius:50%;background:#9CA3AF;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(21,128,61,.3);}50%{box-shadow:0 0 0 5px rgba(21,128,61,0);}}
+.toggle-wrap{display:flex;align-items:center;gap:8px;}
+.toggle-label{font-size:11px;color:var(--sub);}
+.toggle{
+  width:44px;height:25px;border-radius:13px;border:none;
+  cursor:pointer;position:relative;transition:background .2s;
+}
+.toggle.on{background:var(--gr);}
+.toggle.off{background:#D1D5DB;}
+.tdot{
+  position:absolute;top:3px;width:19px;height:19px;
+  border-radius:50%;background:#fff;transition:left .2s;
+  box-shadow:0 1px 3px rgba(0,0,0,.2);
+}
+.toggle.on .tdot{left:22px;}
+.toggle.off .tdot{left:3px;}
+
+/* ===== VIAGEM ATIVA ===== */
+.viagem-card{
+  background:var(--card);
+  border:2px solid var(--oj);border-radius:var(--radius-lg);
+  padding:18px;margin-bottom:16px;
+  box-shadow:0 4px 20px rgba(212,88,10,.12);
+  transition:all .3s;
+}
+.viagem-card.done{border-color:var(--gr);box-shadow:0 4px 20px rgba(21,128,61,.12);}
+.va-tag{
+  font-size:11px;font-weight:700;color:var(--oj);
+  text-transform:uppercase;letter-spacing:.07em;
+  display:flex;align-items:center;gap:6px;margin-bottom:10px;
+}
+.va-tag .pulsedot{width:8px;height:8px;border-radius:50%;background:var(--oj);animation:pulse2 1.5s infinite;}
+@keyframes pulse2{0%,100%{opacity:1;}50%{opacity:.3;}}
+.va-rota{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.va-cliente{font-size:13px;color:var(--sub);margin-bottom:14px;}
+.va-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+.va-stat{background:var(--oj-light);border-radius:10px;padding:12px;text-align:center;}
+.va-stat.done-stat{background:var(--gr-light);}
+.vv{font-size:18px;font-weight:700;color:var(--oj);font-family:'Syne',sans-serif;}
+.vv.done-v{color:var(--gr);}
+.vl{font-size:11px;color:#92400E;margin-top:3px;}
+.vl.done-l{color:#166534;}
+.va-obs{
+  font-size:12px;color:var(--sub);
+  background:#F9F8F5;border-left:3px solid var(--oj-mid);
+  border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:14px;
+}
+.mapbox{
+  height:130px;background:#E8F0E8;border-radius:10px;
+  margin-bottom:14px;position:relative;overflow:hidden;
+}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%;}
+.map-overlay{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  font-size:11px;color:var(--sub);background:rgba(255,255,255,.85);
+  padding:3px 10px;border-radius:20px;backdrop-filter:blur(4px);white-space:nowrap;
+}
+.va-btns{display:flex;gap:10px;}
+
+/* ===== HISTORICO ===== */
+.hitem{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 15px;background:var(--card);
+  border:0.5px solid var(--border);border-radius:var(--radius);
+  margin-bottom:8px;transition:border .15s;
+}
+.hitem:hover{border-color:var(--border-md);}
+.hicon{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--gr-light);display:flex;align-items:center;
+  justify-content:center;font-size:16px;color:var(--gr);flex-shrink:0;
+}
+.hinfo{flex:1;}
+.hrota{font-size:13px;font-weight:600;color:var(--text);}
+.hdata{font-size:11px;color:var(--sub);margin-top:3px;}
+.hval{font-size:15px;font-weight:700;color:var(--gr);font-family:'Syne',sans-serif;}
+
+/* ===== DISPONÍVEIS ===== */
+.disp-item{
+  background:var(--card);border:0.5px solid var(--border);
+  border-radius:var(--radius);padding:13px 15px;
+  display:flex;align-items:center;gap:12px;
+  transition:all .18s;margin-bottom:8px;
+}
+.disp-item:hover{border-color:var(--oj);}
+
+/* ===== EMPTY STATE ===== */
+.empty{
+  text-align:center;padding:40px 20px;
+  color:var(--sub);font-size:13px;
+}
+.empty-icon{font-size:36px;margin-bottom:10px;}
+
+/* ===== TOAST ===== */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:#1C1C1C;color:#fff;padding:12px 20px;
+  border-radius:12px;font-size:13px;font-weight:500;
+  z-index:9999;opacity:0;transition:all .3s;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* ===== CONFIRM MODAL ===== */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;
+  display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(2px);
+}
+.overlay.open{display:flex;}
+.modal{
+  background:#fff;border-radius:var(--radius-lg);padding:24px;
+  max-width:340px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.2);
+}
+.modal h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:8px;}
+.modal p{font-size:13px;color:var(--sub);margin-bottom:20px;line-height:1.6;}
+.modal-btns{display:flex;gap:8px;}
+
+/* ===== SECTION HEADER ===== */
+.shdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.stitle{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px){
+  .fgrid{grid-template-columns:1fr;}
+  .fg.full{grid-column:1;}
+  .va-grid{grid-template-columns:repeat(2,1fr);}
+  .nav-btn{padding:7px 12px;font-size:12px;}
+  .topbar{padding:10px 14px;}
+  .fitem{flex-wrap:wrap;}
+  .fitem-actions{flex-direction:row;align-items:center;}
+  .r2cols{grid-template-columns:1fr 1fr;}
+  .metrics{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:380px){
+  .metrics{grid-template-columns:1fr 1fr;}
+  .nav-btn{padding:6px 9px;font-size:11px;}
+  .logo{font-size:18px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ====== TOPBAR ====== -->
+  <header class="topbar">
+    <div>
+      <div class="logo">Frete<span>Fácil</span></div>
+      <div class="logo-sub">Fretes &amp; Mudanças</div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="goPanel('vendedor',this)">📋 Vendedor</button>
+      <button class="nav-btn" onclick="goPanel('motorista',this)">🚚 Motorista</button>
+    </nav>
+  </header>
+
+  <!-- ====================================================== -->
+  <!-- PAINEL VENDEDOR                                        -->
+  <!-- ====================================================== -->
+  <div class="panel active" id="panel-vendedor">
+
+    <!-- Métricas -->
+    <div class="metrics">
+      <div class="mcard">
+        <div class="mlabel">Fretes hoje</div>
+        <div class="mval oj" id="m-total">7</div>
+        <div class="msub">↑ 2 vs ontem</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Aguardando</div>
+        <div class="mval am" id="m-wait">2</div>
+        <div class="msub">sem motorista</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Em andamento</div>
+        <div class="mval bl" id="m-rota">3</div>
+        <div class="msub">em rota agora</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Faturamento</div>
+        <div class="mval gr" id="m-fat">R$ 4.280</div>
+        <div class="msub">este mês</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Margem média</div>
+        <div class="mval gr">34%</div>
+        <div class="msub">sobre custo</div>
+      </div>
+    </div>
+
+    <!-- ====== CALCULADORA ====== -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="accent"></span>Calculadora de frete</div>
+      </div>
+
+      <div class="fgrid">
+        <!-- Tipo -->
+        <div class="fg">
+          <label>Tipo de serviço</label>
+          <select id="v-tipo">
+            <option value="local">🚚 Frete local</option>
+            <option value="res">🏠 Mudança residencial</option>
+            <option value="com">🏢 Mudança comercial</option>
+            <option value="inter">🗺️ Frete interestadual</option>
+          </select>
+        </div>
+        <!-- Veículo -->
+        <div class="fg">
+          <label>Veículo (consumo médio)</label>
+          <select id="v-veiculo">
+            <option value="10">Fiorino — 10 km/l</option>
+            <option value="8">Kombi — 8 km/l</option>
+            <option value="7" selected>VUC — 7 km/l</option>
+            <option value="6">3/4 Truck — 6 km/l</option>
+            <option value="5">Caminhão toco — 5 km/l</option>
+            <option value="4">Caminhão baú — 4 km/l</option>
+            <option value="3">Carreta — 3 km/l</option>
+          </select>
+        </div>
+        <!-- Origem -->
+        <div class="fg">
+          <label>Cidade de origem</label>
+          <input type="text" id="v-origem" placeholder="Ex: Curitiba, PR" />
+        </div>
+        <!-- Destino -->
+        <div class="fg">
+          <label>Cidade de destino</label>
+          <input type="text" id="v-destino" placeholder="Ex: São Paulo, SP" />
+        </div>
+        <!-- Distância -->
+        <div class="fg">
+          <label>Distância estimada (km)</label>
+          <input type="number" id="v-km" value="80" min="1" step="1" />
+        </div>
+        <!-- Combustível -->
+        <div class="fg">
+          <label>Preço combustível (R$/litro)</label>
+          <input type="number" id="v-comb" value="6.20" min="1" step="0.01" />
+        </div>
+        <!-- Pedágios -->
+        <div class="fg">
+          <label>Pedágios estimados (R$)</label>
+          <input type="number" id="v-ped" value="0" min="0" step="1" />
+        </div>
+        <!-- Horas extras -->
+        <div class="fg">
+          <label>Horas extras de serviço</label>
+          <input type="number" id="v-horas" value="0" min="0" max="24" step="0.5" />
+        </div>
+        <!-- Ajudantes -->
+        <div class="fg">
+          <label>Qtd. de ajudantes</label>
+          <input type="number" id="v-ajud" value="0" min="0" max="10" step="1" oninput="atualizaAjud()" />
+        </div>
+        <!-- Valor ajudante -->
+        <div class="fg" id="wrap-ajud">
+          <label>Diária por ajudante (R$)</label>
+          <input type="number" id="v-ajud-val" value="150" min="50" step="10" />
+        </div>
+        <!-- Outros -->
+        <div class="fg full">
+          <label>Outros custos — embalagens, seguro, etc. (R$)</label>
+          <input type="number" id="v-outros" value="0" min="0" step="5" />
+        </div>
+        <!-- Margem -->
+        <div class="fg full">
+          <div class="range-container">
+            <div class="range-header">
+              <label>Margem de lucro desejada</label>
+              <span class="range-val" id="lbl-mg">40%</span>
+            </div>
+            <input type="range" id="v-mg" min="5" max="200" value="40" step="1"
+              oninput="updMargem(this.value)" />
+          </div>
+        </div>
+        <!-- Observação -->
+        <div class="fg full">
+          <label>Observação para o motorista</label>
+          <input type="text" id="v-obs" placeholder="Ex: 2 quartos + sala, prédio s/ elevador, 3º andar" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" onclick="calcular()">Calcular frete</button>
+
+      <!-- Resultado -->
+      <div id="resultado" style="display:none">
+        <div class="result-box">
+          <div class="rtag">Resumo do cálculo</div>
+          <div class="r2cols">
+            <div class="rstat">
+              <div class="rv" id="r-custo-v">—</div>
+              <div class="rl">Custo total</div>
+            </div>
+            <div class="rstat">
+              <div class="rv" id="r-lucro-v" style="color:var(--gr)">—</div>
+              <div class="rl">Lucro estimado</div>
+            </div>
+          </div>
+          <div class="rrow"><span>Combustível (ida e volta)</span><span id="r-comb">—</span></div>
+          <div class="rrow"><span>Pedágios</span><span id="r-ped">—</span></div>
+          <div class="rrow"><span>Mão de obra (ajudantes)</span><span id="r-mao">—</span></div>
+          <div class="rrow"><span>Horas extras (R$ 80/h)</span><span id="r-horas">—</span></div>
+          <div class="rrow"><span>Outros custos</span><span id="r-outros">—</span></div>
+          <div class="rrow rlucro"><span>Margem aplicada</span><span id="r-mg-val">—</span></div>
+          <div class="rrow rtotal"><span>Cobrar do cliente</span><span id="r-total">—</span></div>
+          <div class="result-actions">
+            <button class="btn btn-outline btn-sm" onclick="copiarValor()">📋 Copiar valor</button>
+            <button class="btn btn-primary" style="flex:1" onclick="gerarFrete()">Gerar frete ↗</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== LISTA FRETES ====== -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="accent" style="background:var(--bl)"></span>Fretes em aberto</div>
+        <button class="card-action" onclick="toast('Filtro em desenvolvimento')">Filtrar ▾</button>
+      </div>
+      <div class="flist" id="lista-fretes">
+        <div class="fitem">
+          <div class="tipo-icon ti-res">🏠</div>
+          <div class="finfo">
+            <div class="frota">Curitiba → Pinhais</div>
+            <div class="fsub">Mudança residencial · 22 km · Hoje 08:30 · 1 ajudante</div>
+          </div>
+          <span class="badge badge-wait">Aguardando</span>
+          <div class="fitem-actions">
+            <div class="fval">R$ 520</div>
+            <button class="btn btn-outline btn-sm" onclick="atribuirFrete(this)">Atribuir</button>
+          </div>
+        </div>
+        <div class="fitem">
+          <div class="tipo-icon ti-local">🚚</div>
+          <div class="finfo">
+            <div class="frota">Curitiba → São José dos Pinhais</div>
+            <div class="fsub">Frete local · 31 km · Hoje 10:15</div>
+          </div>
+          <span class="badge badge-go">Em rota</span>
+          <div class="fitem-actions">
+            <div class="fval">R$ 380</div>
+            <button class="btn btn-outline btn-sm" onclick="toast('Ver detalhes')">Ver</button>
+          </div>
+        </div>
+        <div class="fitem">
+          <div class="tipo-icon ti-com">🏢</div>
+          <div class="finfo">
+            <div class="frota">Curitiba → Araucária</div>
+            <div class="fsub">Mudança comercial · 45 km · Ontem · 2 ajudantes</div>
+          </div>
+          <span class="badge badge-done">Concluído</span>
+          <div class="fitem-actions">
+            <div class="fval">R$ 980</div>
+            <button class="btn btn-outline btn-sm" onclick="toast('Recibo gerado')">Recibo</button>
+          </div>
+        </div>
+        <div class="fitem">
+          <div class="tipo-icon ti-inter">🗺️</div>
+          <div class="finfo">
+            <div class="frota">Curitiba → São Paulo</div>
+            <div class="fsub">Frete interestadual · 408 km · Amanhã · Pedágios: R$ 240</div>
+          </div>
+          <span class="badge badge-wait">Aguardando</span>
+          <div class="fitem-actions">
+            <div class="fval">R$ 2.840</div>
+            <button class="btn btn-outline btn-sm" onclick="atribuirFrete(this)">Atribuir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================== -->
+  <!-- PAINEL MOTORISTA                                       -->
+  <!-- ====================================================== -->
+  <div class="panel" id="panel-motorista">
+
+    <!-- Driver Header -->
+    <div class="dheader">
+      <div class="avatar">JR</div>
+      <div>
+        <div class="dname">João Rodrigues</div>
+        <div class="dsub">VUC · Placa CWB-2J48 · ⭐ 4.9 · 128 corridas</div>
+      </div>
+      <div class="dright">
+        <div class="status-pill">
+          <div class="dot-live" id="status-dot"></div>
+          <span id="status-txt" style="color:var(--gr);font-weight:700">Disponível</span>
+        </div>
+        <div class="toggle-wrap">
+          <span class="toggle-label">Online</span>
+          <button class="toggle on" id="toggle-btn" onclick="toggleOnline()">
+            <div class="tdot"></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas motorista -->
+    <div class="metrics">
+      <div class="mcard">
+        <div class="mlabel">Viagens hoje</div>
+        <div class="mval oj">2</div>
+        <div class="msub">1 em andamento</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Km rodados</div>
+        <div class="mval">87</div>
+        <div class="msub">km hoje</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">Ganhos hoje</div>
+        <div class="mval gr">R$ 760</div>
+        <div class="msub">líquido</div>
+      </div>
+      <div class="mcard">
+        <div class="mlabel">No mês</div>
+        <div class="mval gr">R$ 8.340</div>
+        <div class="msub">março 2026</div>
+      </div>
+    </div>
+
+    <!-- Viagem ativa -->
+    <div class="viagem-card" id="viagem-card">
+      <div class="va-tag">
+        <div class="pulsedot"></div>
+        Viagem em andamento
+      </div>
+      <div class="va-rota">Curitiba → São José dos Pinhais</div>
+      <div class="va-cliente">Frete local · Cliente: Ana Paula Souza · (41) 99887-6655</div>
+      <div class="va-grid">
+        <div class="va-stat">
+          <div class="vv">31 km</div><div class="vl">distância</div>
+        </div>
+        <div class="va-stat">
+          <div class="vv">R$ 380</div><div class="vl">valor</div>
+        </div>
+        <div class="va-stat">
+          <div class="vv">~40 min</div><div class="vl">previsão</div>
+        </div>
+      </div>
+      <div class="va-obs">
+        📝 Obs: Caixas + rack de cozinha. Sem elevador. Entrega: Rua das Flores, 214, ap. 31, SJP.
+      </div>
+      <!-- Mapa -->
+      <div class="mapbox">
+        <svg viewBox="0 0 440 130" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="440" height="130" fill="#E4EEE4"/>
+          <!-- grade -->
+          <line x1="0" y1="43" x2="440" y2="43" stroke="#C8D9C8" stroke-width="0.7" stroke-dasharray="4,4"/>
+          <line x1="0" y1="86" x2="440" y2="86" stroke="#C8D9C8" stroke-width="0.7" stroke-dasharray="4,4"/>
+          <line x1="110" y1="0" x2="110" y2="130" stroke="#C8D9C8" stroke-width="0.7" stroke-dasharray="4,4"/>
+          <line x1="220" y1="0" x2="220" y2="130" stroke="#C8D9C8" stroke-width="0.7" stroke-dasharray="4,4"/>
+          <line x1="330" y1="0" x2="330" y2="130" stroke="#C8D9C8" stroke-width="0.7" stroke-dasharray="4,4"/>
+          <!-- rota -->
+          <polyline points="40,85 90,70 150,75 210,55 270,60 340,45 400,48"
+            fill="none" stroke="#D4580A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- progresso -->
+          <polyline points="40,85 90,70 150,75 210,55"
+            fill="none" stroke="#15803D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- origem -->
+          <circle cx="40" cy="85" r="8" fill="#D4580A"/>
+          <circle cx="40" cy="85" r="4" fill="#fff"/>
+          <!-- posição atual -->
+          <circle cx="210" cy="55" r="10" fill="#15803D" opacity=".2"/>
+          <circle cx="210" cy="55" r="6" fill="#15803D"/>
+          <circle cx="210" cy="55" r="3" fill="#fff"/>
+          <!-- destino -->
+          <circle cx="400" cy="48" r="8" fill="#1D4ED8"/>
+          <circle cx="400" cy="48" r="4" fill="#fff"/>
+          <!-- labels -->
+          <rect x="20" y="97" width="50" height="15" rx="4" fill="rgba(255,255,255,.85)"/>
+          <text x="45" y="108" text-anchor="middle" font-size="9" fill="#D4580A" font-family="system-ui">Curitiba</text>
+          <rect x="370" y="32" width="58" height="15" rx="4" fill="rgba(255,255,255,.85)"/>
+          <text x="399" y="43" text-anchor="middle" font-size="9" fill="#1D4ED8" font-family="system-ui">São José P.</text>
+        </svg>
+        <div class="map-overlay">🟢 Em rota — 18 km restantes</div>
+      </div>
+      <div class="va-btns">
+        <button class="btn btn-outline" style="flex:1" onclick="ligarCliente()">📞 Ligar cliente</button>
+        <button class="btn btn-success" style="flex:1" id="btn-concluir" onclick="confirmarConclusao()">✓ Concluir viagem</button>
+      </div>
+    </div>
+
+    <!-- Fretes disponíveis para aceitar -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="accent" style="background:var(--bl)"></span>Fretes disponíveis</div>
+        <button class="card-action" onclick="toast('Atualizado!')">Atualizar ↻</button>
+      </div>
+      <div id="lista-disponiveis">
+        <div class="disp-item">
+          <div class="tipo-icon ti-res">🏠</div>
+          <div class="finfo">
+            <div class="frota">Curitiba → Pinhais</div>
+            <div class="fsub">Mudança residencial · 22 km · Hoje · 1 ajudante incluído</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            <div class="fval">R$ 520</div>
+            <button class="btn btn-primary btn-sm" onclick="aceitarFrete(this)">Aceitar</button>
+          </div>
+        </div>
+        <div class="disp-item">
+          <div class="tipo-icon ti-inter">🗺️</div>
+          <div class="finfo">
+            <div class="frota">Curitiba → São Paulo</div>
+            <div class="fsub">Frete interestadual · 408 km · Amanhã · Pedágios incluídos</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            <div class="fval">R$ 2.840</div>
+            <button class="btn btn-primary btn-sm" onclick="aceitarFrete(this)">Aceitar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histórico -->
+    <div class="shdr">
+      <div class="stitle">Histórico de viagens</div>
+      <button class="card-action" onclick="toast('Filtro por período')">Ver todos</button>
+    </div>
+    <div id="historico">
+      <div class="hitem">
+        <div class="hicon">✓</div>
+        <div class="hinfo">
+          <div class="hrota">Curitiba → Fazenda Rio Grande</div>
+          <div class="hdata">Hoje, 09:15 · Mudança residencial · 38 km</div>
+        </div>
+        <div class="hval">R$ 380</div>
+      </div>
+      <div class="hitem">
+        <div class="hicon">✓</div>
+        <div class="hinfo">
+          <div class="hrota">Colombo → Curitiba</div>
+          <div class="hdata">Ontem, 14:30 · Frete local · 27 km</div>
+        </div>
+        <div class="hval">R$ 290</div>
+      </div>
+      <div class="hitem">
+        <div class="hicon">✓</div>
+        <div class="hinfo">
+          <div class="hrota">Curitiba → Araucária</div>
+          <div class="hdata">Ontem, 08:00 · Mudança comercial · 45 km · 2 ajudantes</div>
+        </div>
+        <div class="hval">R$ 490</div>
+      </div>
+      <div class="hitem">
+        <div class="hicon">✓</div>
+        <div class="hinfo">
+          <div class="hrota">Curitiba → São Paulo</div>
+          <div class="hdata">23/03 · Frete interestadual · 408 km</div>
+        </div>
+        <div class="hval">R$ 2.840</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast-el"></div>
+
+<!-- Modal de confirmação -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modal-title">Confirmar ação</h3>
+    <p id="modal-msg">Tem certeza?</p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-success" style="flex:1" id="modal-confirm">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== NAVEGAÇÃO =====
+function goPanel(p, el) {
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active'));
+  document.getElementById('panel-' + p).classList.add('active');
+  el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== TOAST =====
+function toast(msg, dur) {
+  var el = document.getElementById('toast-el');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove('show'), dur || 2800);
+}
+
+// ===== MODAL =====
+function abrirModal(title, msg, onConfirm) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-msg').textContent = msg;
+  document.getElementById('modal-confirm').onclick = function() {
+    fecharModal();
+    onConfirm();
+  };
+  document.getElementById('overlay').classList.add('open');
+}
+function fecharModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+document.getElementById('overlay').addEventListener('click', function(e) {
+  if (e.target === this) fecharModal();
+});
+
+// ===== MARGEM SLIDER =====
+function updMargem(v) {
+  document.getElementById('lbl-mg').textContent = v + '%';
+  var pct = ((v - 5) / (200 - 5)) * 100;
+  document.getElementById('v-mg').style.setProperty('--pct', pct + '%');
+}
+
+// ===== AJUDANTES =====
+function atualizaAjud() {
+  var n = parseInt(document.getElementById('v-ajud').value) || 0;
+  document.getElementById('wrap-ajud').style.opacity = n > 0 ? '1' : '0.45';
+}
+
+// ===== FORMATTER =====
+function fmt(v) {
+  return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+// ===== CALCULADORA =====
+function calcular() {
+  var km      = parseFloat(document.getElementById('v-km').value)      || 0;
+  var consumo = parseFloat(document.getElementById('v-veiculo').value)  || 7;
+  var combPrc = parseFloat(document.getElementById('v-comb').value)     || 6.2;
+  var ped     = parseFloat(document.getElementById('v-ped').value)      || 0;
+  var horas   = parseFloat(document.getElementById('v-horas').value)    || 0;
+  var ajud    = parseInt(document.getElementById('v-ajud').value)       || 0;
+  var vAjud   = parseFloat(document.getElementById('v-ajud-val').value) || 150;
+  var outros  = parseFloat(document.getElementById('v-outros').value)   || 0;
+  var mg      = parseFloat(document.getElementById('v-mg').value)       || 40;
+
+  var cComb   = (km * 2 / consumo) * combPrc;
+  var cMao    = ajud * vAjud;
+  var cHoras  = horas * 80;
+  var custo   = cComb + ped + cMao + cHoras + outros;
+  var lucro   = custo * (mg / 100);
+  var total   = custo + lucro;
+
+  document.getElementById('r-comb').textContent    = fmt(cComb);
+  document.getElementById('r-ped').textContent     = fmt(ped);
+  document.getElementById('r-mao').textContent     = fmt(cMao);
+  document.getElementById('r-horas').textContent   = fmt(cHoras);
+  document.getElementById('r-outros').textContent  = fmt(outros);
+  document.getElementById('r-custo-v').textContent = fmt(custo);
+  document.getElementById('r-lucro-v').textContent = fmt(lucro);
+  document.getElementById('r-mg-val').textContent  = mg + '% → ' + fmt(lucro);
+  document.getElementById('r-total').textContent   = fmt(total);
+
+  document.getElementById('resultado').style.display = 'block';
+  document.getElementById('resultado').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  window._lastTotal = total;
+}
+
+function copiarValor() {
+  var t = document.getElementById('r-total').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(t);
+  toast('✓ Valor copiado: ' + t);
+}
+
+function gerarFrete() {
+  var orig   = document.getElementById('v-origem').value || 'Origem';
+  var dest   = document.getElementById('v-destino').value || 'Destino';
+  var tipoEl = document.getElementById('v-tipo');
+  var tipo   = tipoEl.value;
+  var tipoTxt = tipoEl.options[tipoEl.selectedIndex].text;
+  var total  = document.getElementById('r-total').textContent;
+  var km     = document.getElementById('v-km').value;
+  var obs    = document.getElementById('v-obs').value;
+
+  var iconMap  = { local: '🚚', res: '🏠', com: '🏢', inter: '🗺️' };
+  var classMap = { local: 'ti-local', res: 'ti-res', com: 'ti-com', inter: 'ti-inter' };
+
+  var item = document.createElement('div');
+  item.className = 'fitem';
+  item.innerHTML = `
+    <div class="tipo-icon ${classMap[tipo]}">${iconMap[tipo]}</div>
+    <div class="finfo">
+      <div class="frota">${orig} → ${dest}</div>
+      <div class="fsub">${tipoTxt} · ${km} km · Agora${obs ? ' · ' + obs : ''}</div>
+    </div>
+    <span class="badge badge-new">Novo</span>
+    <div class="fitem-actions">
+      <div class="fval">${total}</div>
+      <button class="btn btn-outline btn-sm" onclick="atribuirFrete(this)">Atribuir</button>
+    </div>`;
+  document.getElementById('lista-fretes').prepend(item);
+  document.getElementById('resultado').style.display = 'none';
+
+  // Atualiza métricas
+  inc('m-total');
+  inc('m-wait');
+
+  toast('✓ Frete gerado! Atribua um motorista.');
+}
+
+function inc(id) {
+  var el = document.getElementById(id);
+  var n = parseInt(el.textContent.replace(/\D/g, '')) || 0;
+  el.textContent = n + 1;
+}
+
+function atribuirFrete(btn) {
+  var item = btn.closest('.fitem');
+  var badge = item.querySelector('.badge');
+  badge.className = 'badge badge-go';
+  badge.textContent = 'Em rota';
+  btn.textContent = 'Ver';
+  btn.onclick = function() { toast('Detalhes da viagem'); };
+
+  var wait = parseInt(document.getElementById('m-wait').textContent) || 0;
+  document.getElementById('m-wait').textContent = Math.max(0, wait - 1);
+  inc('m-rota');
+  toast('✓ Motorista atribuído com sucesso!');
+}
+
+// ===== MOTORISTA =====
+var online = true;
+function toggleOnline() {
+  online = !online;
+  var btn = document.getElementById('toggle-btn');
+  var dot = document.getElementById('status-dot');
+  var txt = document.getElementById('status-txt');
+  btn.className = 'toggle ' + (online ? 'on' : 'off');
+  dot.className = online ? 'dot-live' : 'dot-off';
+  txt.textContent = online ? 'Disponível' : 'Offline';
+  txt.style.color = online ? 'var(--gr)' : 'var(--sub)';
+  toast(online ? '🟢 Você está online e visível' : '⚫ Você está offline');
+}
+
+function ligarCliente() {
+  abrirModal(
+    'Ligar para cliente',
+    'Ana Paula Souza — (41) 99887-6655\nDeseja iniciar a ligação?',
+    function() { toast('📞 Ligando para Ana Paula...'); }
+  );
+}
+
+function confirmarConclusao() {
+  abrirModal(
+    'Concluir viagem',
+    'Confirmar entrega realizada em São José dos Pinhais?\nO valor de R$ 380,00 será registrado.',
+    function() { concluirViagem(); }
+  );
+}
+
+function concluirViagem() {
+  var card = document.getElementById('viagem-card');
+  card.classList.add('done');
+  card.querySelector('.va-tag').innerHTML = '✓ Viagem concluída';
+  card.querySelector('.va-tag').style.color = 'var(--gr)';
+  card.querySelector('.pulsedot') && card.querySelector('.pulsedot').remove();
+  card.querySelectorAll('.va-stat').forEach(s => s.classList.add('done-stat'));
+  card.querySelectorAll('.vv').forEach(s => s.classList.add('done-v'));
+  card.querySelectorAll('.vl').forEach(s => s.classList.add('done-l'));
+  document.getElementById('btn-concluir').textContent = '✓ Concluído';
+  document.getElementById('btn-concluir').className = 'btn btn-outline';
+  document.getElementById('btn-concluir').onclick = null;
+
+  // Adiciona ao histórico
+  var h = document.getElementById('historico');
+  var now = new Date();
+  var hora = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+  var item = document.createElement('div');
+  item.className = 'hitem';
+  item.innerHTML = `
+    <div class="hicon">✓</div>
+    <div class="hinfo">
+      <div class="hrota">Curitiba → São José dos Pinhais</div>
+      <div class="hdata">Hoje, ${hora} · Frete local · 31 km</div>
+    </div>
+    <div class="hval">R$ 380</div>`;
+  h.prepend(item);
+  toast('🎉 Viagem concluída! R$ 380 registrados.');
+}
+
+function aceitarFrete(btn) {
+  var item = btn.closest('.disp-item');
+  var rota = item.querySelector('.frota').textContent;
+  btn.textContent = '✓ Aceito';
+  btn.className = 'btn btn-outline btn-sm';
+  btn.style.color = 'var(--gr)';
+  btn.style.borderColor = 'var(--gr)';
+  btn.onclick = null;
+  toast('✓ Frete aceito: ' + rota);
+}
+
+// ===== INIT =====
+atualizaAjud();
+updMargem(40);
+</script>
+</body>
+</html>
