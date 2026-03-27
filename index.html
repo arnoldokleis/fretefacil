@@ -447,18 +447,29 @@ body{
         <!-- Origem -->
         <div class="fg">
           <label>Cidade de origem</label>
-          <input type="text" id="v-origem" placeholder="Ex: Curitiba, PR" />
+          <input type="text" id="v-origem" placeholder="Ex: Curitiba, PR" oninput="limparKm()" />
         </div>
         <!-- Destino -->
         <div class="fg">
           <label>Cidade de destino</label>
-          <input type="text" id="v-destino" placeholder="Ex: São Paulo, SP" />
+          <input type="text" id="v-destino" placeholder="Ex: São Paulo, SP" oninput="limparKm()" />
         </div>
-        <!-- Distância -->
-        <div class="fg">
-          <label>Distância estimada (km)</label>
-          <input type="number" id="v-km" value="80" min="1" step="1" />
+        <!-- Botão calcular km -->
+        <div class="fg full">
+          <button class="btn btn-outline" id="btn-calcKm" onclick="calcularDistancia()" style="display:flex;align-items:center;gap:8px;justify-content:center;">
+            <span id="km-btn-icon">📍</span> <span id="km-btn-txt">Calcular distância automaticamente</span>
+          </button>
+          <div id="km-result-box" style="display:none;margin-top:10px;background:var(--gr-light);border:1px solid var(--gr-mid);border-radius:10px;padding:12px 16px;display:none;align-items:center;gap:12px;">
+            <div style="font-size:22px;">🛣️</div>
+            <div style="flex:1">
+              <div style="font-size:15px;font-weight:700;color:var(--gr)" id="km-result-txt">— km</div>
+              <div style="font-size:11px;color:var(--sub);margin-top:2px" id="km-result-sub">via rota mais rápida</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="limparKm()">Alterar</button>
+          </div>
         </div>
+        <!-- Distância (oculto, preenchido automaticamente) -->
+        <input type="hidden" id="v-km" value="0" />
         <!-- Combustível -->
         <div class="fg">
           <label>Preço combustível (R$/litro)</label>
@@ -524,6 +535,7 @@ body{
             </div>
           </div>
           <div class="rrow"><span>Combustível (ida e volta)</span><span id="r-comb">—</span></div>
+          <div class="rrow"><span>Distância calculada</span><span id="r-km-show">—</span></div>
           <div class="rrow"><span>Pedágios</span><span id="r-ped">—</span></div>
           <div class="rrow"><span>Mão de obra (ajudantes)</span><span id="r-mao">—</span></div>
           <div class="rrow"><span>Horas extras (R$ 80/h)</span><span id="r-horas">—</span></div>
@@ -853,9 +865,75 @@ function fmt(v) {
   return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
+// ===== CALCULAR DISTÂNCIA (OpenStreetMap + OSRM) =====
+async function calcularDistancia() {
+  var orig = document.getElementById('v-origem').value.trim();
+  var dest = document.getElementById('v-destino').value.trim();
+  if (!orig || !dest) { toast('⚠️ Preencha origem e destino'); return; }
+
+  var btn = document.getElementById('btn-calcKm');
+  var btnTxt = document.getElementById('km-btn-txt');
+  var btnIcon = document.getElementById('km-btn-icon');
+  btnTxt.textContent = 'Buscando rota...';
+  btnIcon.textContent = '⏳';
+  btn.disabled = true;
+
+  try {
+    // Geocode origem
+    var geoO = await fetch('https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(orig + ', Brasil') + '&format=json&limit=1', { headers: { 'Accept-Language': 'pt-BR' } });
+    var dO = await geoO.json();
+    if (!dO.length) throw new Error('Origem não encontrada: ' + orig);
+
+    // Geocode destino
+    var geoD = await fetch('https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(dest + ', Brasil') + '&format=json&limit=1', { headers: { 'Accept-Language': 'pt-BR' } });
+    var dD = await geoD.json();
+    if (!dD.length) throw new Error('Destino não encontrado: ' + dest);
+
+    var oLon = dO[0].lon, oLat = dO[0].lat;
+    var dLon = dD[0].lon, dLat = dD[0].lat;
+
+    // Rota OSRM
+    var routeUrl = 'https://router.project-osrm.org/route/v1/driving/' + oLon + ',' + oLat + ';' + dLon + ',' + dLat + '?overview=false';
+    var routeRes = await fetch(routeUrl);
+    var routeData = await routeRes.json();
+    if (routeData.code !== 'Ok') throw new Error('Rota não encontrada');
+
+    var distKm = Math.round(routeData.routes[0].distance / 1000);
+    var duracaoMin = Math.round(routeData.routes[0].duration / 60);
+    var horas = Math.floor(duracaoMin / 60);
+    var mins = duracaoMin % 60;
+    var tempoTxt = horas > 0 ? horas + 'h ' + mins + 'min' : mins + ' min';
+
+    document.getElementById('v-km').value = distKm;
+    document.getElementById('km-result-txt').textContent = distKm + ' km';
+    document.getElementById('km-result-sub').textContent = 'Tempo estimado: ' + tempoTxt + ' · via rota mais rápida';
+
+    var box = document.getElementById('km-result-box');
+    box.style.display = 'flex';
+    btn.style.display = 'none';
+    toast('✓ Distância calculada: ' + distKm + ' km');
+  } catch(e) {
+    toast('❌ ' + e.message);
+    btnTxt.textContent = 'Calcular distância automaticamente';
+    btnIcon.textContent = '📍';
+    btn.disabled = false;
+  }
+}
+
+function limparKm() {
+  document.getElementById('v-km').value = 0;
+  document.getElementById('km-result-box').style.display = 'none';
+  var btn = document.getElementById('btn-calcKm');
+  btn.style.display = 'flex';
+  btn.disabled = false;
+  document.getElementById('km-btn-txt').textContent = 'Calcular distância automaticamente';
+  document.getElementById('km-btn-icon').textContent = '📍';
+}
+
 // ===== CALCULADORA =====
 function calcular() {
   var km      = parseFloat(document.getElementById('v-km').value)      || 0;
+  if (km === 0) { toast('⚠️ Calcule a distância primeiro clicando no botão acima'); return; }
   var consumo = parseFloat(document.getElementById('v-veiculo').value)  || 7;
   var combPrc = parseFloat(document.getElementById('v-comb').value)     || 6.2;
   var ped     = parseFloat(document.getElementById('v-ped').value)      || 0;
@@ -873,6 +951,7 @@ function calcular() {
   var total   = custo + lucro;
 
   document.getElementById('r-comb').textContent    = fmt(cComb);
+  document.getElementById('r-km-show').textContent = km + ' km (ida e volta: ' + (km*2) + ' km)';
   document.getElementById('r-ped').textContent     = fmt(ped);
   document.getElementById('r-mao').textContent     = fmt(cMao);
   document.getElementById('r-horas').textContent   = fmt(cHoras);
